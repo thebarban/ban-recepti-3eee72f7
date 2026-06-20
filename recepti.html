@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>БАН. — Рецепти коктела</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Krona+One&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #111111;
+      --surface: #1c1c1c;
+      --green: #7ab89a;
+      --green-dark: #4a7a62;
+      --red: #b03030;
+      --white: #f0f0f0;
+      --muted: #aaaaaa;
+      --border: #2e2e2e;
+    }
+
+    html { background: #111111; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: transparent;
+      color: var(--white);
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+      font-weight: 600;
+      font-size: 19px;
+      min-height: 100vh;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      background: #000;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.8);
+      border-bottom: 1px solid #222;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .logo-img { height: 44px; width: auto; display: block; }
+    .logo-fallback {
+      font-size: 1.35rem;
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+      letter-spacing: 2px;
+      font-family: Georgia, serif;
+      line-height: 1;
+    }
+    .logo-fallback span { color: var(--red); }
+    .page-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .lang-toggle {
+      display: flex;
+      background: rgba(255,255,255,0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .lang-btn {
+      padding: 6px 14px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      transition: all 0.2s;
+    }
+    .lang-btn.active { background: var(--red); color: #fff; border-radius: 20px; }
+
+    /* ─── SECTIONS ─── */
+    .sections { max-width: 700px; margin: 0 auto; padding: 16px 12px 60px; }
+
+    .category-title {
+      font-size: 1.95rem;
+      font-weight: 800;
+      font-family: 'Montserrat', sans-serif;
+      color: var(--green);
+      text-align: center;
+      padding: 14px 0 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── RECIPE CARDS ─── */
+    .recipe-list { display: flex; flex-direction: column; gap: 14px; }
+
+    .recipe-card {
+      background: transparent;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .recipe-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .recipe-img-wrap {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+    .recipe-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .recipe-head-text { flex: 1; min-width: 0; }
+    .recipe-name-row { display: flex; align-items: center; gap: 8px; }
+    .recipe-name { font-size: 1.4rem; font-weight: 700; color: var(--green); }
+    .shaker-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
+    .recipe-price {
+      display: inline-block;
+      margin-top: 4px;
+      background: var(--red);
+      color: #fff;
+      font-family: 'Krona One', serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .chevron {
+      width: 18px; height: 18px; flex-shrink: 0; color: var(--muted);
+      transition: transform 0.2s;
+    }
+    .recipe-card.open .chevron { transform: rotate(180deg); }
+
+    .recipe-body {
+      display: none;
+      padding: 0 16px 16px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .recipe-card.open .recipe-body { display: block; }
+
+    @media print {
+      .recipe-body { display: block !important; }
+      .chevron { display: none; }
+      .recipe-card { break-inside: avoid; }
+    }
+
+    .recipe-section-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 12px 0 4px;
+    }
+    .recipe-ingredients, .recipe-method, .recipe-garnish {
+      font-size: 1.25rem;
+      color: var(--white);
+      line-height: 1.5;
+    }
+    .recipe-garnish-row { display: flex; gap: 6px; align-items: baseline; }
+    .recipe-missing { color: var(--muted); font-style: italic; font-size: 1.1rem; }
+
+    .state-msg { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 0.95rem; }
+    .state-msg.error { color: #e06060; }
+
+    footer {
+      text-align: center;
+      color: var(--green);
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 20px 16px;
+      border-top: 1px solid var(--border);
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
+
+<script>
+(function(){
+  var canvas = document.getElementById('bgCanvas');
+  var ctx = canvas.getContext('2d');
+  var colors = [[176,48,48],[48,176,96]];
+  var off = document.createElement('canvas');
+  var octx = off.getContext('2d');
+  var twinklers = [];
+
+  function build() {
+    var W = window.innerWidth, H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+    off.width = W; off.height = H;
+    twinklers = [];
+    octx.fillStyle = '#111111';
+    octx.fillRect(0, 0, W, H);
+    var count = Math.floor(W * H / 500);
+    for (var i = 0; i < count; i++) {
+      var x = Math.random() * W, y = Math.random() * H;
+      var col = colors[Math.random() < 0.52 ? 0 : 1];
+      var roll = Math.random(), alpha, size, hasCross;
+      if (roll < 0.80) { alpha = Math.random()*0.20+0.10; size=1.2; hasCross=false; }
+      else if (roll < 0.96) { alpha = Math.random()*0.35+0.22; size=2.0; hasCross=false; }
+      else { alpha = Math.random()*0.40+0.48; size=3.2; hasCross=true; }
+      var doTwinkle = hasCross || (Math.random() < 0.28);
+      if (doTwinkle) {
+        twinklers.push({ x:x, y:y, col:col, base:alpha, size:size, hasCross:hasCross,
+          phase: Math.random()*Math.PI*2, speed: 0.25+Math.random()*0.65 });
+      } else {
+        var r=col[0], g=col[1], b=col[2];
+        octx.fillStyle = 'rgba('+r+','+g+','+b+','+alpha+')';
+        octx.beginPath(); octx.arc(x, y, size, 0, 6.2832); octx.fill();
+      }
+    }
+  }
+  function animate(ts) {
+    var t = ts * 0.001;
+    ctx.drawImage(off, 0, 0);
+    for (var i = 0; i < twinklers.length; i++) {
+      var tw = twinklers[i];
+      var pulse = 0.05 + 0.95 * (0.5 + 0.5 * Math.sin(t * tw.speed * 6.2832 + tw.phase));
+      var a = tw.base * pulse;
+      var r = tw.col[0], g = tw.col[1], b = tw.col[2];
+      ctx.fillStyle = 'rgba('+r+','+g+','+b+','+a+')';
+      ctx.beginPath(); ctx.arc(tw.x, tw.y, tw.size, 0, 6.2832); ctx.fill();
+      if (tw.hasCross) {
+        ctx.strokeStyle = 'rgba('+r+','+g+','+b+','+(a*0.55)+')';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(tw.x-4, tw.y); ctx.lineTo(tw.x+4, tw.y);
+        ctx.moveTo(tw.x, tw.y-4); ctx.lineTo(tw.x, tw.y+4);
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  build();
+  requestAnimationFrame(animate);
+  window.addEventListener('resize', build);
+})();
+</script>
+
+<header>
+  <div class="header-row">
+    <div id="logoWrap">
+      <img class="logo-img" src="logo.png" alt="БАН."
+           onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';" />
+      <div class="logo-fallback" id="logoFallback" style="display:none;"><span>БАН</span>.</div>
+    </div>
+    <div class="page-title" id="pageTitle">Рецепти</div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('sr')">SR</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="sections" id="sections">
+  <div class="state-msg" id="loadingMsg">Учитавање рецепата...</div>
+</div>
+
+<footer>
+  <p id="footerNote">Све цене су у динарима</p>
+</footer>
+
+<script>
+  function parseCSV(text) {
+    const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    const headers = splitLine(lines[0]);
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      const vals = splitLine(lines[i]);
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h.trim()] = (vals[idx] || '').trim(); });
+      rows.push(obj);
+    }
+    return rows;
+  }
+  function splitLine(line) {
+    const res = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (c === ',' && !inQ) { res.push(cur); cur = ''; }
+      else cur += c;
+    }
+    res.push(cur);
+    return res;
+  }
+
+  let lang = 'sr';
+  let merged = [];
+
+  const SHAKER_SVG = `
+    <svg class="shaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" title="Спрема се у шејкеру">
+      <path d="M8 2h8l-1 4H9l-1-4z"/>
+      <path d="M8.5 6h7l1.2 4.8a4 4 0 0 1-.2 2.6L15 19a2 2 0 0 1-2 1.4h-2A2 2 0 0 1 9 19l-1.5-5.6a4 4 0 0 1-.2-2.6L8.5 6z"/>
+      <path d="M7.6 10h8.8"/>
+    </svg>`;
+  const CHEVRON_SVG = `
+    <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>`;
+
+  function isYes(v) {
+    if (!v) return false;
+    const s = v.trim().toLowerCase();
+    return s === 'da' || s === 'да' || s === 'yes' || s === 'y' || s === '1' || s === 'true';
+  }
+
+  function buildPage() {
+    const sectionsEl = document.getElementById('sections');
+    sectionsEl.innerHTML = '';
+
+    const catEl = document.createElement('div');
+    const catTitle = document.createElement('div');
+    catTitle.className = 'category-title';
+    catTitle.dataset.sr = 'Рецепти коктела';
+    catTitle.dataset.en = 'Cocktail Recipes';
+    catTitle.textContent = lang === 'sr' ? catTitle.dataset.sr : catTitle.dataset.en;
+    catEl.appendChild(catTitle);
+
+    const list = document.createElement('div');
+    list.className = 'recipe-list';
+
+    merged.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'recipe-card';
+
+      const shaken = isYes(item.shaken);
+      const hasImg = item.image && item.image.trim();
+      const hasPrice = item.price && item.price.trim() !== '';
+      const priceTxt = hasPrice ? fmtPrice(item.price) : '';
+
+      const head = document.createElement('div');
+      head.className = 'recipe-head';
+      head.innerHTML = `
+        ${hasImg ? `<div class="recipe-img-wrap"><img src="images/${esc(item.image.trim())}" alt="" onerror="this.closest('.recipe-img-wrap').style.display='none';"></div>` : ''}
+        <div class="recipe-head-text">
+          <div class="recipe-name-row">
+            <span class="recipe-name" data-sr="${esc(item.name_sr)}" data-en="${esc(item.name_en)}">${esc(lang === 'sr' ? item.name_sr : item.name_en)}</span>
+            ${shaken ? SHAKER_SVG : ''}
+          </div>
+          ${hasPrice ? `<span class="recipe-price">${priceTxt}</span>` : ''}
+        </div>
+        ${CHEVRON_SVG}
+      `;
+      head.onclick = () => card.classList.toggle('open');
+
+      const body = document.createElement('div');
+      body.className = 'recipe-body';
+
+      const hasIngSr = item.ingredients_sr && item.ingredients_sr.trim();
+      const hasMethodSr = item.method_sr && item.method_sr.trim();
+      const hasGarnishSr = item.garnish_sr && item.garnish_sr.trim();
+
+      body.innerHTML = `
+        <div class="recipe-section-label" data-sr="Састојци" data-en="Ingredients">${lang === 'sr' ? 'Састојци' : 'Ingredients'}</div>
+        ${hasIngSr
+          ? `<div class="recipe-ingredients" data-sr="${esc(item.ingredients_sr)}" data-en="${esc(item.ingredients_en)}">${esc(lang === 'sr' ? item.ingredients_sr : item.ingredients_en)}</div>`
+          : `<div class="recipe-missing" data-sr="Рецепт ускоро" data-en="Recipe coming soon">${lang === 'sr' ? 'Рецепт ускоро' : 'Recipe coming soon'}</div>`}
+        ${item.glass_sr ? `
+          <div class="recipe-section-label" data-sr="Чаша" data-en="Glass">${lang === 'sr' ? 'Чаша' : 'Glass'}</div>
+          <div class="recipe-ingredients" data-sr="${esc(item.glass_sr)}" data-en="${esc(item.glass_en)}">${esc(lang === 'sr' ? item.glass_sr : item.glass_en)}</div>
+        ` : ''}
+        ${item.ice_sr ? `
+          <div class="recipe-section-label" data-sr="Лед" data-en="Ice">${lang === 'sr' ? 'Лед' : 'Ice'}</div>
+          <div class="recipe-ingredients" data-sr="${esc(item.ice_sr)}" data-en="${esc(item.ice_en)}">${esc(lang === 'sr' ? item.ice_sr : item.ice_en)}</div>
+        ` : ''}
+        ${hasMethodSr ? `
+          <div class="recipe-section-label" data-sr="Припрема" data-en="Method">${lang === 'sr' ? 'Припрема' : 'Method'}</div>
+          <div class="recipe-method" data-sr="${esc(item.method_sr)}" data-en="${esc(item.method_en)}">${esc(lang === 'sr' ? item.method_sr : item.method_en)}</div>
+        ` : ''}
+        ${hasGarnishSr ? `
+          <div class="recipe-section-label" data-sr="Украс" data-en="Garnish">${lang === 'sr' ? 'Украс' : 'Garnish'}</div>
+          <div class="recipe-garnish" data-sr="${esc(item.garnish_sr)}" data-en="${esc(item.garnish_en)}">${esc(lang === 'sr' ? item.garnish_sr : item.garnish_en)}</div>
+        ` : ''}
+      `;
+
+      card.appendChild(head);
+      card.appendChild(body);
+      list.appendChild(card);
+    });
+
+    catEl.appendChild(list);
+    sectionsEl.appendChild(catEl);
+    updateFooter();
+  }
+
+  function fmtPrice(p) {
+    const n = parseInt(p, 10);
+    if (isNaN(n)) return '';
+    return n.toLocaleString('sr-RS') + ' RSD';
+  }
+  function esc(s) {
+    if (!s) return '';
+    return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function setLang(l) {
+    lang = l;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.lang-btn[onclick="setLang('${l}')"]`).classList.add('active');
+    document.getElementById('pageTitle').textContent = l === 'sr' ? 'Рецепти' : 'Recipes';
+    document.querySelectorAll('[data-sr][data-en]').forEach(el => {
+      const val = el.dataset[l];
+      if (val !== undefined) el.textContent = val;
+    });
+    document.documentElement.lang = l === 'sr' ? 'sr' : 'en';
+    updateFooter();
+  }
+  function updateFooter() {
+    document.getElementById('footerNote').textContent =
+      lang === 'sr' ? 'Све цене су у динарима' : 'All prices are in Serbian dinars (RSD)';
+  }
+
+  Promise.all([
+    fetch('menu.csv').then(r => { if (!r.ok) throw new Error('menu.csv HTTP ' + r.status); return r.text(); }),
+    fetch('recipes.csv').then(r => { if (!r.ok) throw new Error('recipes.csv HTTP ' + r.status); return r.text(); })
+  ]).then(([menuText, recipesText]) => {
+    const menuRows = parseCSV(menuText).filter(r => r.section === 'cocktails');
+    const recipeRows = parseCSV(recipesText);
+    const recipeMap = {};
+    recipeRows.forEach(r => { recipeMap[r.name_sr] = r; });
+
+    merged = menuRows.map(m => {
+      const rec = recipeMap[m.name_sr] || {};
+      return {
+        name_sr: m.name_sr, name_en: m.name_en,
+        price: m.price, image: m.image,
+        shaken: rec.shaken || '',
+        glass_sr: rec.glass_sr || '', glass_en: rec.glass_en || '',
+        ice_sr: rec.ice_sr || '', ice_en: rec.ice_en || '',
+        ingredients_sr: rec.ingredients_sr || '', ingredients_en: rec.ingredients_en || '',
+        method_sr: rec.method_sr || '', method_en: rec.method_en || '',
+        garnish_sr: rec.garnish_sr || '', garnish_en: rec.garnish_en || ''
+      };
+    });
+
+    buildPage();
+  }).catch(err => {
+    const msg = document.getElementById('loadingMsg');
+    if (msg) {
+      msg.className = 'state-msg error';
+      msg.textContent = 'Грешка при учитавању. Покрените са сервера, не директно као фајл. (' + err.message + ')';
+    }
+  });
+</script>
+</body>
+</html>
