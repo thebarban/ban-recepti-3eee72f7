@@ -119,20 +119,19 @@
       gap: 12px;
       padding: 12px 14px;
     }
-    .recipe-img-wrap {
+    .shaker-slot {
       width: 64px;
       height: 64px;
-      border-radius: 10px;
-      overflow: hidden;
       flex-shrink: 0;
-      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .recipe-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shaker-icon { width: 34px; height: 34px; color: var(--muted); }
 
     .recipe-head-text { flex: 1; min-width: 0; }
     .recipe-name-row { display: flex; align-items: center; gap: 8px; }
     .recipe-name { font-size: 1.4rem; font-weight: 700; color: var(--green); }
-    .shaker-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
     .recipe-price {
       display: inline-block;
       margin-top: 4px;
@@ -144,6 +143,16 @@
       padding: 3px 10px;
       border-radius: 20px;
     }
+    .recipe-img-wrap {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--surface);
+      margin-left: auto;
+    }
+    .recipe-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .chevron {
       width: 18px; height: 18px; flex-shrink: 0; color: var(--muted);
       transition: transform 0.2s;
@@ -175,6 +184,40 @@
       font-size: 1.25rem;
       color: var(--white);
       line-height: 1.5;
+    }
+    .recipe-ingredients-list, .recipe-method-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 1.25rem;
+      color: var(--white);
+      line-height: 1.4;
+    }
+    .recipe-ingredients-list li {
+      padding-left: 18px;
+      position: relative;
+    }
+    .recipe-ingredients-list li::before {
+      content: '•';
+      color: var(--green);
+      position: absolute;
+      left: 0;
+    }
+    .recipe-method-list {
+      counter-reset: step;
+    }
+    .recipe-method-list li {
+      padding-left: 26px;
+      position: relative;
+    }
+    .recipe-method-list li::before {
+      counter-increment: step;
+      content: counter(step) '.';
+      color: var(--green);
+      font-weight: 700;
+      position: absolute;
+      left: 0;
     }
     .recipe-garnish-row { display: flex; gap: 6px; align-items: baseline; }
     .recipe-missing { color: var(--muted); font-style: italic; font-size: 1.1rem; }
@@ -266,11 +309,6 @@
            onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';" />
       <div class="logo-fallback" id="logoFallback" style="display:none;"><span>БАН</span>.</div>
     </div>
-    <div class="page-title" id="pageTitle">Рецепти</div>
-    <div class="lang-toggle">
-      <button class="lang-btn active" onclick="setLang('sr')">SR</button>
-      <button class="lang-btn" onclick="setLang('en')">EN</button>
-    </div>
   </div>
 </header>
 
@@ -331,6 +369,17 @@
     return s === 'da' || s === 'да' || s === 'yes' || s === 'y' || s === '1' || s === 'true';
   }
 
+  function splitIngredients(text) {
+    if (!text) return [];
+    return text.split(';').map(s => s.trim()).filter(Boolean);
+  }
+  function splitSteps(text) {
+    if (!text) return [];
+    return text.split(/\d+\.\s*/).map(s => s.trim()).filter(Boolean);
+  }
+
+  const openNames = new Set();
+
   function buildPage() {
     const sectionsEl = document.getElementById('sections');
     sectionsEl.innerHTML = '';
@@ -355,20 +404,26 @@
       const hasPrice = item.price && item.price.trim() !== '';
       const priceTxt = hasPrice ? fmtPrice(item.price) : '';
 
+      if (openNames.has(item.name_sr)) card.classList.add('open');
+
       const head = document.createElement('div');
       head.className = 'recipe-head';
       head.innerHTML = `
-        ${hasImg ? `<div class="recipe-img-wrap"><img src="images/${esc(item.image.trim())}" alt="" onerror="this.closest('.recipe-img-wrap').style.display='none';"></div>` : ''}
+        <div class="shaker-slot">${shaken ? SHAKER_SVG : ''}</div>
         <div class="recipe-head-text">
           <div class="recipe-name-row">
             <span class="recipe-name" data-sr="${esc(item.name_sr)}" data-en="${esc(item.name_en)}">${esc(lang === 'sr' ? item.name_sr : item.name_en)}</span>
-            ${shaken ? SHAKER_SVG : ''}
           </div>
           ${hasPrice ? `<span class="recipe-price">${priceTxt}</span>` : ''}
         </div>
+        ${hasImg ? `<div class="recipe-img-wrap"><img src="images/${esc(item.image.trim())}" alt="" onerror="this.closest('.recipe-img-wrap').style.display='none';"></div>` : ''}
         ${CHEVRON_SVG}
       `;
-      head.onclick = () => card.classList.toggle('open');
+      head.onclick = () => {
+        card.classList.toggle('open');
+        if (card.classList.contains('open')) openNames.add(item.name_sr);
+        else openNames.delete(item.name_sr);
+      };
 
       const body = document.createElement('div');
       body.className = 'recipe-body';
@@ -377,26 +432,29 @@
       const hasMethodSr = item.method_sr && item.method_sr.trim();
       const hasGarnishSr = item.garnish_sr && item.garnish_sr.trim();
 
+      const ingList = splitIngredients(lang === 'sr' ? item.ingredients_sr : item.ingredients_en);
+      const stepList = splitSteps(lang === 'sr' ? item.method_sr : item.method_en);
+
       body.innerHTML = `
-        <div class="recipe-section-label" data-sr="Састојци" data-en="Ingredients">${lang === 'sr' ? 'Састојци' : 'Ingredients'}</div>
+        <div class="recipe-section-label">${lang === 'sr' ? 'Састојци' : 'Ingredients'}</div>
         ${hasIngSr
-          ? `<div class="recipe-ingredients" data-sr="${esc(item.ingredients_sr)}" data-en="${esc(item.ingredients_en)}">${esc(lang === 'sr' ? item.ingredients_sr : item.ingredients_en)}</div>`
-          : `<div class="recipe-missing" data-sr="Рецепт ускоро" data-en="Recipe coming soon">${lang === 'sr' ? 'Рецепт ускоро' : 'Recipe coming soon'}</div>`}
+          ? `<ul class="recipe-ingredients-list">${ingList.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+          : `<div class="recipe-missing">${lang === 'sr' ? 'Рецепт ускоро' : 'Recipe coming soon'}</div>`}
         ${item.glass_sr ? `
-          <div class="recipe-section-label" data-sr="Чаша" data-en="Glass">${lang === 'sr' ? 'Чаша' : 'Glass'}</div>
-          <div class="recipe-ingredients" data-sr="${esc(item.glass_sr)}" data-en="${esc(item.glass_en)}">${esc(lang === 'sr' ? item.glass_sr : item.glass_en)}</div>
+          <div class="recipe-section-label">${lang === 'sr' ? 'Чаша' : 'Glass'}</div>
+          <div class="recipe-ingredients">${esc(lang === 'sr' ? item.glass_sr : item.glass_en)}</div>
         ` : ''}
         ${item.ice_sr ? `
-          <div class="recipe-section-label" data-sr="Лед" data-en="Ice">${lang === 'sr' ? 'Лед' : 'Ice'}</div>
-          <div class="recipe-ingredients" data-sr="${esc(item.ice_sr)}" data-en="${esc(item.ice_en)}">${esc(lang === 'sr' ? item.ice_sr : item.ice_en)}</div>
+          <div class="recipe-section-label">${lang === 'sr' ? 'Лед' : 'Ice'}</div>
+          <div class="recipe-ingredients">${esc(lang === 'sr' ? item.ice_sr : item.ice_en)}</div>
         ` : ''}
         ${hasMethodSr ? `
-          <div class="recipe-section-label" data-sr="Припрема" data-en="Method">${lang === 'sr' ? 'Припрема' : 'Method'}</div>
-          <div class="recipe-method" data-sr="${esc(item.method_sr)}" data-en="${esc(item.method_en)}">${esc(lang === 'sr' ? item.method_sr : item.method_en)}</div>
+          <div class="recipe-section-label">${lang === 'sr' ? 'Припрема' : 'Method'}</div>
+          <ol class="recipe-method-list">${stepList.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         ` : ''}
         ${hasGarnishSr ? `
-          <div class="recipe-section-label" data-sr="Украс" data-en="Garnish">${lang === 'sr' ? 'Украс' : 'Garnish'}</div>
-          <div class="recipe-garnish" data-sr="${esc(item.garnish_sr)}" data-en="${esc(item.garnish_en)}">${esc(lang === 'sr' ? item.garnish_sr : item.garnish_en)}</div>
+          <div class="recipe-section-label">${lang === 'sr' ? 'Украс' : 'Garnish'}</div>
+          <div class="recipe-garnish">${esc(lang === 'sr' ? item.garnish_sr : item.garnish_en)}</div>
         ` : ''}
       `;
 
@@ -425,12 +483,8 @@
     document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
     document.querySelector(`.lang-btn[onclick="setLang('${l}')"]`).classList.add('active');
     document.getElementById('pageTitle').textContent = l === 'sr' ? 'Рецепти' : 'Recipes';
-    document.querySelectorAll('[data-sr][data-en]').forEach(el => {
-      const val = el.dataset[l];
-      if (val !== undefined) el.textContent = val;
-    });
     document.documentElement.lang = l === 'sr' ? 'sr' : 'en';
-    updateFooter();
+    buildPage();
   }
   function updateFooter() {
     document.getElementById('footerNote').textContent =
